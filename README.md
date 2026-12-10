@@ -177,8 +177,10 @@ freed once the line has been handed to its reader.
   fits in 4 KB.
 - A line that fits the limit but finds no memory is dropped the same way,
   and the log says so: `Dropped a line of 8953 bytes: no memory to hold it`.
-  On a board without PSRAM that memory comes from internal RAM, as one block
-  of the line's length rounded up to 4 KB.
+  On a board without PSRAM that memory comes from internal RAM: a block of
+  the line's length rounded up to 4 KB, briefly a second one 4 KB smaller
+  while it grows, and a copy of the line for its reader. A 9 KB line can so
+  need about 30 KB free for a moment.
 - To raise the limit, build with `-DATSDK_LINEBUF_MAX_SIZE=<bytes>` (in
   PlatformIO, under `build_flags`). The extra memory is held only while a
   line that long is in the buffer.
