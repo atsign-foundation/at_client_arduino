@@ -43,6 +43,10 @@ static const char atclient_cacerts_pem[] =
 // Default read timeout (5 seconds)
 #define DEFAULT_READ_TIMEOUT_MS 5000
 
+// How much of a line too long to hold is dropped, waiting for its
+// terminator, before the connection is closed instead.
+#define ATSDK_DROP_GIVE_UP_BYTES (4u * ATSDK_LINEBUF_MAX_SIZE)
+
 // TCP keepalive on every TLS socket. A peer that vanishes without a FIN or
 // RST (NAT table expiry, access point restart, atServer host failure) is
 // otherwise never noticed: lwIP keeps the socket ESTABLISHED for ever and
@@ -123,8 +127,9 @@ int atclient_tls_socket_configure(struct atclient_tls_socket *socket,
   // spurious monitor/worker reconnects: when relay pbufs fragment the heap
   // the 4 KB malloc failed, the SDK returned a read error, and the daemon
   // tore down a perfectly healthy TLS connection to reconnect.
-  // It grows only for a line that does not fit (see atsdk_linebuf.h), and
-  // a line it cannot grow for is dropped without touching this allocation.
+  // This block is never resized or moved. A line that does not fit it is
+  // held in a second block, allocated for that line and freed after it
+  // (see atsdk_linebuf.h); if that allocation fails only that line is lost.
   if (atsdk_linebuf_init(&socket->read) != 0) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to pre-allocate read buffer\n");
     delete client;
@@ -263,6 +268,10 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
       // its terminator, so the stream is still in step with the peer and
       // the next read returns the next line; this read fails, because its
       // caller is owed a line that will never come.
+      // NOTE if an earlier read timed out while this line was arriving, it
+      // is that read's line, and this read's own is still to come. A caller
+      // that pairs requests with responses has to reset the connection
+      // after a timeout, as it always had to for a line it timed out inside.
       if (for_memory) {
         atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
                      "Dropped a line of %u bytes: no memory to hold it\n", (unsigned)line_len);
@@ -271,6 +280,18 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
                      "Dropped a line of %u bytes: the limit is %u (ATSDK_LINEBUF_MAX_SIZE)\n",
                      (unsigned)line_len, (unsigned)ATSDK_LINEBUF_MAX_SIZE);
       }
+      return 1;
+    }
+
+    if (lb->dropping && lb->dropped > ATSDK_DROP_GIVE_UP_BYTES) {
+      // No terminator in all of this: not a long line, but a peer that is
+      // not speaking the protocol. Close, so that the caller reconnects and
+      // no later read takes the rest of it for a response.
+      atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
+                   "Closing the connection: %u bytes with no line terminator\n", (unsigned)lb->dropped);
+      client->stop();
+      socket->connected = 0;
+      atsdk_linebuf_clear(lb);
       return 1;
     }
 

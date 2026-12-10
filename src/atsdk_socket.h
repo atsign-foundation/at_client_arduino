@@ -28,7 +28,8 @@ struct atclient_tls_socket {
   int connected;          // Connection state
   struct atsdk_linebuf read; // What the connection has delivered and no read has returned yet:
                              // the start of a line a read timed out inside of, or what followed
-                             // the line it returned. Allocated once, and grows for a long line.
+                             // the line it returned. Its first 4 KB is allocated once; a longer
+                             // line gets a block of its own for as long as it is held.
 };
 
 /**

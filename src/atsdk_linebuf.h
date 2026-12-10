@@ -3,9 +3,10 @@
  * @brief The buffer a TLS socket reads at-protocol lines into
  *
  * Holds the bytes a connection has delivered until they make a whole line.
- * It starts small and grows to fit a long line, up to a limit, then goes
- * back to its starting size, so a connection that carries one long message
- * does not hold the memory for it afterwards.
+ * Its first block is allocated once and kept for the connection's life, so
+ * reading an ordinary line never allocates. A line that does not fit is held
+ * in a second, larger block, which grows a step at a time up to a limit and
+ * is freed once the line has been handed out.
  *
  * A line longer than the limit cannot be handed out. It is dropped as it
  * arrives, up to and including its terminator, and reported with its length:
@@ -39,14 +40,23 @@ extern "C" {
 #define ATSDK_LINEBUF_MAX_SIZE (32 * 1024)
 #endif
 
+#if ATSDK_LINEBUF_INITIAL_SIZE < 1
+#error "ATSDK_LINEBUF_INITIAL_SIZE must be at least 1"
+#endif
+#if ATSDK_LINEBUF_MAX_SIZE < ATSDK_LINEBUF_INITIAL_SIZE
+#error "ATSDK_LINEBUF_MAX_SIZE must not be less than ATSDK_LINEBUF_INITIAL_SIZE"
+#endif
+
 struct atsdk_linebuf {
-  unsigned char *buf; // NULL until atsdk_linebuf_init
-  size_t cap;         // bytes allocated at buf
+  unsigned char *base; // the first block, NULL until atsdk_linebuf_init; never moved or resized
+  unsigned char *buf;  // where the bytes are held: base, or a larger block while a long line needs it
+  size_t cap;          // bytes allocated at buf
   size_t len;         // bytes held, from the start of buf
   size_t scanned;     // bytes of len already searched for a terminator
   size_t dropped;     // bytes dropped so far of a line too long to hold
   int dropping;       // whether such a line is still arriving
   int alloc_failed;   // whether that line was dropped for want of memory, not for its length
+  int until;          // the terminator scanned was searched for, or -1 before any search
 };
 
 enum atsdk_linebuf_result {
@@ -67,7 +77,7 @@ void atsdk_linebuf_free(struct atsdk_linebuf *lb);
 
 /**
  * @brief Forgets everything held, for a connection that has closed or is
- * about to be opened, and returns the buffer to its initial size.
+ * about to be opened, and frees the larger block if there is one.
  */
 void atsdk_linebuf_clear(struct atsdk_linebuf *lb);
 
@@ -86,8 +96,9 @@ enum atsdk_linebuf_result atsdk_linebuf_next(struct atsdk_linebuf *lb, char unti
 /**
  * @brief Where to put bytes read from the connection, and how many fit.
  *
- * Grows the buffer when it is full. At the limit, or if it cannot be grown,
- * what is held is dropped and the rest of that line is dropped as it arrives.
+ * Grows the buffer when it is full, by ATSDK_LINEBUF_INITIAL_SIZE at a time.
+ * At the limit, or if there is no memory to grow, what is held is dropped
+ * and the rest of that line is dropped as it arrives.
  * Call only after atsdk_linebuf_next has returned ATSDK_LINEBUF_MORE.
  *
  * @param room set to the number of bytes that may be written, never 0
@@ -100,7 +111,7 @@ void atsdk_linebuf_added(struct atsdk_linebuf *lb, size_t n);
 
 /**
  * @brief Removes the line atsdk_linebuf_next found, keeping what followed
- * it, and returns the buffer to its initial size once what is left fits.
+ * it, and frees the larger block once what is left fits the first.
  */
 void atsdk_linebuf_consume(struct atsdk_linebuf *lb, size_t line_len);
 

@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern int test_realloc_fails; // non-zero: every attempt to grow fails
+extern size_t test_realloc_fails_above; // an allocation larger than this fails; 0 for none
 void *test_realloc(void *ptr, size_t size);
 #ifdef __cplusplus
 }

@@ -164,9 +164,10 @@ void loop() {
 
 ## Message size limit
 
-A connection reads one at-protocol line at a time, into a buffer that starts
-at 4 KB and grows for a longer line, up to `ATSDK_LINEBUF_MAX_SIZE` (32 KB by
-default), then returns to 4 KB.
+A connection reads one at-protocol line at a time, into a 4 KB buffer it
+keeps for its whole life. A longer line is held in a second block, which
+grows 4 KB at a time up to `ATSDK_LINEBUF_MAX_SIZE` (32 KB by default) and is
+freed once the line has been handed to its reader.
 
 - A line over the limit is dropped, and the read that met it fails. The log
   gives its size: `Dropped a line of 41250 bytes: the limit is 32768
@@ -174,9 +175,13 @@ default), then returns to 4 KB.
 - The largest line follows the cryptography in use. A NoPorts session request
   signed with an ML-DSA-65 key is about 9 KB, where one signed with RSA-2048
   fits in 4 KB.
+- A line that fits the limit but finds no memory is dropped the same way,
+  and the log says so: `Dropped a line of 8953 bytes: no memory to hold it`.
+  On a board without PSRAM that memory comes from internal RAM, as one block
+  of the line's length rounded up to 4 KB.
 - To raise the limit, build with `-DATSDK_LINEBUF_MAX_SIZE=<bytes>` (in
-  PlatformIO, under `build_flags`). The memory is used only while a line that
-  long is being read.
+  PlatformIO, under `build_flags`). The extra memory is held only while a
+  line that long is in the buffer.
 
 ## Platform
 
