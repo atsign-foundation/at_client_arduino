@@ -162,6 +162,22 @@ void loop() {
 | `atclient_is_connected()` | Check if the connection is alive |
 | `atclient_monitor_is_connected()` | Check if the monitor connection is alive |
 
+## Message size limit
+
+A connection reads one at-protocol line at a time, into a buffer that starts
+at 4 KB and grows for a longer line, up to `ATSDK_LINEBUF_MAX_SIZE` (32 KB by
+default), then returns to 4 KB.
+
+- A line over the limit is dropped, and the read that met it fails. The log
+  gives its size: `Dropped a line of 41250 bytes: the limit is 32768
+  (ATSDK_LINEBUF_MAX_SIZE)`.
+- The largest line follows the cryptography in use. A NoPorts session request
+  signed with an ML-DSA-65 key is about 9 KB, where one signed with RSA-2048
+  fits in 4 KB.
+- To raise the limit, build with `-DATSDK_LINEBUF_MAX_SIZE=<bytes>` (in
+  PlatformIO, under `build_flags`). The memory is used only while a line that
+  long is being read.
+
 ## Platform
 
 - **ESP32 only** — ESP8266 lacks sufficient RAM

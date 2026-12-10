@@ -10,6 +10,7 @@
 #ifndef ATSDK_SOCKET_H
 #define ATSDK_SOCKET_H
 
+#include "atsdk_linebuf.h"
 #include <stddef.h> // size_t
 
 #ifdef __cplusplus
@@ -25,9 +26,9 @@ struct atclient_tls_socket {
   int read_timeout_ms;    // Read timeout in milliseconds
   int configured;         // Whether CA certs have been loaded
   int connected;          // Connection state
-  void *read_buf;         // Persistent read buffer (READ_BUF_SIZE), allocated once
-  size_t read_buf_len;    // Bytes held in read_buf from an earlier read: the start of a
-                          // line it timed out inside of, or what followed the line it returned
+  struct atsdk_linebuf read; // What the connection has delivered and no read has returned yet:
+                             // the start of a line a read timed out inside of, or what followed
+                             // the line it returned. Allocated once, and grows for a long line.
 };
 
 /**

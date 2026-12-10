@@ -43,9 +43,6 @@ static const char atclient_cacerts_pem[] =
 // Default read timeout (5 seconds)
 #define DEFAULT_READ_TIMEOUT_MS 5000
 
-// Max read buffer size
-#define READ_BUF_SIZE (4 * 1024)
-
 // TCP keepalive on every TLS socket. A peer that vanishes without a FIN or
 // RST (NAT table expiry, access point restart, atServer host failure) is
 // otherwise never noticed: lwIP keeps the socket ESTABLISHED for ever and
@@ -82,8 +79,7 @@ void atclient_tls_socket_init(struct atclient_tls_socket *socket) {
   socket->read_timeout_ms = DEFAULT_READ_TIMEOUT_MS;
   socket->configured = 0;
   socket->connected = 0;
-  socket->read_buf = NULL;
-  socket->read_buf_len = 0;
+  memset(&socket->read, 0, sizeof(socket->read));
 }
 
 int atclient_tls_socket_configure(struct atclient_tls_socket *socket,
@@ -127,16 +123,15 @@ int atclient_tls_socket_configure(struct atclient_tls_socket *socket,
   // spurious monitor/worker reconnects: when relay pbufs fragment the heap
   // the 4 KB malloc failed, the SDK returned a read error, and the daemon
   // tore down a perfectly healthy TLS connection to reconnect.
-  if (socket->read_buf == NULL) {
-    socket->read_buf = malloc(READ_BUF_SIZE);
-    if (socket->read_buf == NULL) {
-      atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to pre-allocate read buffer\n");
-      delete client;
-      return 1;
-    }
+  // It grows only for a line that does not fit (see atsdk_linebuf.h), and
+  // a line it cannot grow for is dropped without touching this allocation.
+  if (atsdk_linebuf_init(&socket->read) != 0) {
+    atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to pre-allocate read buffer\n");
+    delete client;
+    return 1;
   }
 
-  socket->read_buf_len = 0;
+  atsdk_linebuf_clear(&socket->read);
   socket->wifi_client = client;
   socket->configured = 1;
   return 0;
@@ -144,11 +139,7 @@ int atclient_tls_socket_configure(struct atclient_tls_socket *socket,
 
 void atclient_tls_socket_free(struct atclient_tls_socket *socket) {
   if (socket == NULL) return;
-  if (socket->read_buf != NULL) {
-    free(socket->read_buf);
-    socket->read_buf = NULL;
-  }
-  socket->read_buf_len = 0;
+  atsdk_linebuf_free(&socket->read);
   if (socket->wifi_client != nullptr) {
     WiFiClientSecure *client = (WiFiClientSecure *)socket->wifi_client;
     // stop() closes the socket if it is still open and frees the TLS
@@ -183,7 +174,7 @@ int atclient_tls_socket_connect(struct atclient_tls_socket *socket,
   }
 
   _set_tcp_keepalive(client);
-  socket->read_buf_len = 0;
+  atsdk_linebuf_clear(&socket->read);
   socket->connected = 1;
   atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG,
                "Connected to %s:%u\n", host, port);
@@ -196,7 +187,7 @@ int atclient_tls_socket_disconnect(struct atclient_tls_socket *socket) {
     WiFiClientSecure *client = (WiFiClientSecure *)socket->wifi_client;
     client->stop();
   }
-  socket->read_buf_len = 0;
+  atsdk_linebuf_clear(&socket->read);
   socket->connected = 0;
   return 0;
 }
@@ -233,9 +224,10 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
   WiFiClientSecure *client = (WiFiClientSecure *)socket->wifi_client;
 
   // The persistent read buffer, allocated once at configure time, so a read
-  // never has to malloc while relay traffic has the heap fragmented.
-  unsigned char *buf = (unsigned char *)socket->read_buf;
-  if (buf == NULL) {
+  // of an ordinary line never has to malloc while relay traffic has the heap
+  // fragmented.
+  struct atsdk_linebuf *lb = &socket->read;
+  if (lb->buf == NULL) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Read buffer not allocated\n");
     return 1;
   }
@@ -249,38 +241,36 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
   // letting the caller wait out a timeout on every read for ever.
   if (!client->connected()) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG, "Connection is closed\n");
-    socket->read_buf_len = 0;
+    atsdk_linebuf_clear(lb);
     return 1;
   }
 
-  // Bytes an earlier read left behind: the start of a line it timed out
-  // inside of, or what followed the terminator it stopped at. They stay in
-  // the buffer so a message split across TCP segments is returned whole,
-  // not as two fragments that each fail to parse.
-  size_t pos = socket->read_buf_len;
-  size_t scanned = 0;
-  size_t line_len = 0; // 0 until the terminator is found
-  bool have_data = pos > 0;
+  // Bytes an earlier read left behind stay in the buffer: the start of a
+  // line it timed out inside of, or what followed the terminator it stopped
+  // at. A message split across TCP segments is so returned whole, not as two
+  // fragments that each fail to parse.
+  size_t line_len = 0;
+  bool have_data = lb->len > 0 || lb->dropping;
   unsigned long start = millis();
   const unsigned long timeout_ms = (unsigned long)socket->read_timeout_ms;
 
   for (;;) {
-    for (; scanned < pos; scanned++) {
-      if ((char)buf[scanned] == until) {
-        line_len = scanned + 1;
-        break;
+    int for_memory = 0;
+    enum atsdk_linebuf_result found = atsdk_linebuf_next(lb, until, &line_len, &for_memory);
+    if (found == ATSDK_LINEBUF_LINE) break;
+    if (found == ATSDK_LINEBUF_DROPPED) {
+      // The line could not be held, and is gone. The buffer dropped it up to
+      // its terminator, so the stream is still in step with the peer and
+      // the next read returns the next line; this read fails, because its
+      // caller is owed a line that will never come.
+      if (for_memory) {
+        atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
+                     "Dropped a line of %u bytes: no memory to hold it\n", (unsigned)line_len);
+      } else {
+        atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
+                     "Dropped a line of %u bytes: the limit is %u (ATSDK_LINEBUF_MAX_SIZE)\n",
+                     (unsigned)line_len, (unsigned)ATSDK_LINEBUF_MAX_SIZE);
       }
-    }
-    if (line_len > 0) break;
-
-    if (pos >= READ_BUF_SIZE - 1) {
-      // No terminator within a full buffer: the line can't be returned whole,
-      // and its remainder would be taken for the next message. Drop it and
-      // fail the read, so the caller resets the connection, the only sure
-      // way back into sync with the stream.
-      atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
-                   "Discarding a line of over %u bytes with no terminator\n", (unsigned)pos);
-      socket->read_buf_len = 0;
       return 1;
     }
 
@@ -288,20 +278,21 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
     if (avail < 0) {
       // available() reports the TLS session ending, and has closed it
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG, "Connection closed while reading\n");
-      socket->read_buf_len = 0;
+      atsdk_linebuf_clear(lb);
       return 1;
     }
     if (avail > 0) {
-      size_t room = READ_BUF_SIZE - 1 - pos;
+      size_t room = 0;
+      unsigned char *dst = atsdk_linebuf_room(lb, &room);
       size_t want = (size_t)avail < room ? (size_t)avail : room;
-      int n = client->read(buf + pos, want);
+      int n = client->read(dst, want);
       if (n < 0) {
         atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG, "Connection closed while reading\n");
-        socket->read_buf_len = 0;
+        atsdk_linebuf_clear(lb);
         return 1;
       }
       if (n > 0) {
-        pos += (size_t)n;
+        atsdk_linebuf_added(lb, (size_t)n);
         have_data = true;
         start = millis(); // the timeout runs from the last byte received
       }
@@ -313,7 +304,6 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
     // pieces; a clean timeout keeps what has arrived for the next read.
     unsigned long effective_timeout = have_data ? (timeout_ms * 3) : timeout_ms;
     if ((millis() - start) > effective_timeout) {
-      socket->read_buf_len = pos;
       return ATCLIENT_SSL_TIMEOUT_EXITCODE;
     }
     delay(1);
@@ -321,21 +311,18 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
 
   // Hand the line out, and keep whatever followed its terminator.
   if (value != NULL) {
-    // The at-protocol line is typically small (<200 bytes), so this malloc
-    // is tiny and succeeds even under heap fragmentation. The caller frees it.
+    // Most at-protocol lines are small, so this malloc is tiny and succeeds
+    // even under heap fragmentation. The caller frees it.
     *value = (unsigned char *)malloc(line_len + 1);
     if (*value == NULL) {
-      socket->read_buf_len = pos; // keep the line for the next read
-      return 1;
+      return 1; // the line stays in the buffer for the next read
     }
-    memcpy(*value, buf, line_len);
+    memcpy(*value, lb->buf, line_len);
     (*value)[line_len] = '\0';
   }
   if (value_len != NULL) *value_len = line_len;
 
-  size_t leftover = pos - line_len;
-  if (leftover > 0) memmove(buf, buf + line_len, leftover);
-  socket->read_buf_len = leftover;
+  atsdk_linebuf_consume(lb, line_len);
   return 0;
 }
 
