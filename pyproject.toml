@@ -1,0 +1,13 @@
+[project]
+name = "at_client_arduino"
+version = "1.0.0"
+description = "Arduino Python Dependencies (for lock file)"
+authors = ["Chris Swan <@cpswan>"]
+requires-python = ">= 3.10"
+dependencies = [
+    "platformio==6.2.0",
+]
+[tool.uv]
+environments = [
+    "sys_platform == 'linux'",
+]
