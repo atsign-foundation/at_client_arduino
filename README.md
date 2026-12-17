@@ -1,10 +1,15 @@
-# at_client — atSDK for Arduino/ESP32
+# at_client_arduino — atSDK for Arduino/ESP32
 
 <!-- pyml disable-num-lines 4 md013,md033-->
 <a href="https://atsign.com#gh-light-mode-only"><img width=250px src="https://atsign.com/wp-content/uploads/2022/05/atsign-logo-horizontal-color2022.svg#gh-light-mode-only" alt="The Atsign Foundation"></a><a href="https://atsign.com#gh-dark-mode-only"><img width=250px src="https://atsign.com/wp-content/uploads/2023/08/atsign-logo-horizontal-reverse2022-Color.svg#gh-dark-mode-only" alt="The Atsign Foundation"></a>
 
+[![GitHub License](https://img.shields.io/badge/license-BSD3-blue.svg)](./LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/atsign-foundation/at_client_arduino/badge)](https://securityscorecards.dev/viewer/?uri=github.com/atsign-foundation/at_client_arduino&sort_by=check-score&sort_direction=desc)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18291/badge)](https://www.bestpractices.dev/projects/18291)
+
+
 ESP32 port of the [at_c SDK](https://github.com/atsign-foundation/at_c),
-providing everything needed to build atProtocol applications on Arduino.
+providing everything needed to build Atsign Protocol applications on Arduino.
 
 ## What's Included
 
