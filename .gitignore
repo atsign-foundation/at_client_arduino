@@ -8,3 +8,10 @@
 .idea/
 .vscode/
 *.swp
+
+# uv lock file
+uv.lock
+
+# SAST results
+pio-results.json
+results.sarif

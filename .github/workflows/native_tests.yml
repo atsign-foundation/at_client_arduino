@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main", "trunk"]
 
+permissions:
+  contents: read
+
 jobs:
   native-tests:
     name: PlatformIO native tests
@@ -13,14 +16,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
 
       - name: Cache mbedTLS
         id: cache-mbedtls
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /usr/local/mbedtls
           key: mbedtls-3.6.7
@@ -46,15 +49,23 @@ jobs:
           echo "MBEDTLS_LDFLAGS=-L/usr/local/mbedtls/lib -Wl,-rpath,/usr/local/mbedtls/lib" >> "$GITHUB_ENV"
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          working-directory: .
+          activate-environment: true
+
+      # uv used with lock file to ensure dependencies pinned to hashes
+      # pylock.toml generated with: uv export -o pylock.toml
       - name: Install PlatformIO
-        run: pip install -r requirements.txt
+        run: uv pip install --require-hashes -r pylock.toml
 
       - name: Cache PlatformIO packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.platformio
           key: ${{ runner.os }}-pio-${{ hashFiles('platformio.ini') }}
