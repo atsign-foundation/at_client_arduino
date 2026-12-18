@@ -76,8 +76,9 @@ jobs:
 
       - name: Run pio check
         id: pio_check
-        # continue-on-error ensures SARIF upload still runs when defects are found
-        continue-on-error: true
+        # Defects do not fail this step: without --fail-on-defect, pio check
+        # exits non-zero only when a check tool cannot run. That failure should
+        # fail the job. The later steps use always(), so SARIF is still uploaded.
         run: |
           set -o pipefail
           pio check --json-output > pio-results.json
