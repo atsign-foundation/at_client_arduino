@@ -76,11 +76,13 @@ jobs:
 
       - name: Run pio check
         id: pio_check
-        # continue-on-error ensures SARIF upload still runs when defects are found
-        continue-on-error: true
+        # --fail-on-defect makes this step fail on any reported finding
+        # (check_severity in platformio.ini already limits reports to medium
+        # and high). A check tool that cannot run also fails the step. The
+        # later steps use always(), so SARIF is still uploaded either way.
         run: |
           set -o pipefail
-          pio check --json-output > pio-results.json
+          pio check --json-output --fail-on-defect=medium --fail-on-defect=high > pio-results.json
 
       - name: Convert results to SARIF
         if: always() && hashFiles('pio-results.json') != ''
