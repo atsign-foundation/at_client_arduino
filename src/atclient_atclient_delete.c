@@ -61,7 +61,7 @@ int atclient_delete(atclient *atclient, const atclient_atkey *atkey, const atcli
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for delete_cmd\n");
     goto exit;
   }
-  snprintf(delete_cmd, delete_cmd_size, "delete:%s\r\n", atkey_str);
+  (void)snprintf(delete_cmd, delete_cmd_size, "delete:%s\r\n", atkey_str);
 
   /*
    * 4. Send command
@@ -88,7 +88,7 @@ int atclient_delete(atclient *atclient, const atclient_atkey *atkey, const atcli
   response_trimmed = response_trimmed + strlen(ATCLIENT_DATA_TOKEN);
 
   if (commit_id != NULL) {
-    *commit_id = atoi(response_trimmed);
+    *commit_id = (int)strtol(response_trimmed, NULL, 10);
   }
 
   ret = 0;

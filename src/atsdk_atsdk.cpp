@@ -34,7 +34,7 @@ void atlogger_log(const char *tag, const enum atlogger_logging_level level, cons
   }
   int len = vsnprintf(NULL, 0, format, args);
   char *buf = new char[len + 1];
-  vsnprintf(buf, len, format, args);
+  (void)vsnprintf(buf, len, format, args);
   Serial.print(buf);
   delete[] buf;
 

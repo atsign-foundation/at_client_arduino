@@ -69,7 +69,7 @@ int atclient_put_public_key(atclient *ctx, atclient_atkey *atkey, const char *va
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for update_cmd\n");
     goto exit;
   }
-  snprintf(update_cmd, update_cmd_size, "update%s:%s %s\r\n", metadata_protocol_str, atkey_str, value);
+  (void)snprintf(update_cmd, update_cmd_size, "update%s:%s %s\r\n", metadata_protocol_str, atkey_str, value);
   const size_t update_cmd_len = update_cmd_size - 1;
 
   /*
@@ -100,7 +100,7 @@ int atclient_put_public_key(atclient *ctx, atclient_atkey *atkey, const char *va
    * 5. Receive commit id
    */
   if (commit_id != NULL) {
-    *commit_id = atoi(response_trimmed);
+    *commit_id = (int)strtol(response_trimmed, NULL, 10);
   }
 
   ret = 0;

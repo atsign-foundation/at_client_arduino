@@ -60,7 +60,7 @@ static const char atclient_cacerts_pem[] =
 // calling task for the framework's default 120 s, past any task watchdog.
 #define ATSDK_TLS_HANDSHAKE_TIMEOUT_S 20
 
-static void _set_tcp_keepalive(WiFiClientSecure *client) {
+static void set_tcp_keepalive(WiFiClientSecure *client) {
   int fd = client->fd();
   if (fd < 0) return;
   int yes = 1;
@@ -178,7 +178,7 @@ int atclient_tls_socket_connect(struct atclient_tls_socket *socket,
     return 1;
   }
 
-  _set_tcp_keepalive(client);
+  set_tcp_keepalive(client);
   atsdk_linebuf_clear(&socket->read);
   socket->connected = 1;
   atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG,

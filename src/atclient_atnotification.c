@@ -1773,19 +1773,13 @@ static int atclient_atnotification_from_cjson_node(atclient_atnotification *noti
 
   cJSON *is_encrypted = cJSON_GetObjectItem(root, "isEncrypted");
   if (is_encrypted != NULL) {
-    if (is_encrypted->type == cJSON_True) {
-      if ((ret = atclient_atnotification_set_is_encrypted(notification, true)) != 0) {
-        atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to set notification is_encrypted\n");
-        return ret;
-      }
-    } else if (is_encrypted->type == cJSON_False) {
-      if ((ret = atclient_atnotification_set_is_encrypted(notification, false)) != 0) {
-        atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to set notification is_encrypted\n");
-        return ret;
-      }
-    } else {
+    if (is_encrypted->type != cJSON_True && is_encrypted->type != cJSON_False) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Notification is_encrypted is not a boolean\n");
       return 1;
+    }
+    if ((ret = atclient_atnotification_set_is_encrypted(notification, is_encrypted->type == cJSON_True)) != 0) {
+      atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to set notification is_encrypted\n");
+      return ret;
     }
   }
 

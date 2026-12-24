@@ -75,8 +75,8 @@ int atclient_get_public_key(atclient *atclient, atclient_atkey *atkey, char **va
     goto exit;
   }
   memset(lookup_cmd, 0, lookup_cmd_size);
-  snprintf(lookup_cmd, lookup_cmd_size, "%s:%sall:%s\r\n", verb, bypass_cache ? "bypassCache:true:" : "",
-           atkey_str_without_public);
+  (void)snprintf(lookup_cmd, lookup_cmd_size, "%s:%sall:%s\r\n", verb, bypass_cache ? "bypassCache:true:" : "",
+                 atkey_str_without_public);
   const size_t cmdbufferlen = strlen(lookup_cmd);
 
   /*
