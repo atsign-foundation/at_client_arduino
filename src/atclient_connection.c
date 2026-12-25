@@ -182,8 +182,12 @@ int atclient_connection_write(atclient_connection *ctx, const unsigned char *val
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_write(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "pre_write hook failed with exit code: %d\n", ret);
       goto exit;
@@ -226,8 +230,12 @@ int atclient_connection_write(atclient_connection *ctx, const unsigned char *val
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_write(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "post_recv hook failed with exit code: %d\n", ret);
       goto exit;
@@ -277,8 +285,12 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_write(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "pre_send hook failed with exit code: %d\n", ret);
       goto exit;
@@ -325,8 +337,12 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_write(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "post_send hook failed with exit code: %d\n", ret);
       goto exit;
@@ -354,8 +370,12 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_read(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "pre_recv hook failed with exit code: %d\n", ret);
       goto exit;
@@ -411,8 +431,12 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_read(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "post_recv hook failed with exit code: %d\n", ret);
       goto exit;
@@ -545,8 +569,12 @@ int atclient_connection_read(atclient_connection *ctx, unsigned char **value, si
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_read(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "pre_read hook failed with exit code: %d\n", ret);
       goto exit;
@@ -601,8 +629,12 @@ int atclient_connection_read(atclient_connection *ctx, unsigned char **value, si
     params.recv = *value;
     params.recv_size = *value_len;
     params.recv_len = value_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_read(&params);
-    ctx->hooks->_is_nested_call = false;
+    if (ctx->hooks != NULL) {
+      ctx->hooks->_is_nested_call = false;
+    }
     if (ret != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "post_read hook failed with exit code: %d\n", ret);
       goto exit;
