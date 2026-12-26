@@ -95,12 +95,6 @@ jobs:
       - name: Install PlatformIO
         run: uv pip install --require-hashes -r pylock.toml
 
-      # Pin the analyzers so the gate only changes when these versions are
-      # deliberately bumped; a newer clang-tidy adds checks and would turn
-      # the gate red on unrelated PRs.
-      - name: Install pinned check tools
-        run: pio pkg install -g -t "platformio/tool-cppcheck@~1.21100.0" -t "platformio/tool-clangtidy@~1.150005.0"
-
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
