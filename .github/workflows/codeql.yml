@@ -51,6 +51,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+
+      # mbedTLS headers let clang-tidy fully parse the sources that include
+      # them; without the headers those files fail to parse and pio check
+      # silently skips their findings. Same install as native_tests.yml.
+      - name: Cache mbedTLS
+        id: cache-mbedtls
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /usr/local/mbedtls
+          key: mbedtls-3.6.7
+
+      - name: Build and install mbedTLS 3.6.7
+        if: steps.cache-mbedtls.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2 -o mbedtls.tar.bz2
+          echo "a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6  mbedtls.tar.bz2" | sha256sum -c
+          tar xjf mbedtls.tar.bz2
+          cmake -S mbedtls-3.6.7 -B mbedtls-build \
+            -DCMAKE_INSTALL_PREFIX=/usr/local/mbedtls \
+            -DENABLE_PROGRAMS=OFF \
+            -DENABLE_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -G Ninja
+          cmake --build mbedtls-build
+          sudo cmake --install mbedtls-build
+
+      - name: Export mbedTLS paths for PlatformIO
+        run: |
+          echo "MBEDTLS_CFLAGS=-I/usr/local/mbedtls/include" >> "$GITHUB_ENV"
+          echo "MBEDTLS_LDFLAGS=-L/usr/local/mbedtls/lib -Wl,-rpath,/usr/local/mbedtls/lib" >> "$GITHUB_ENV"
+
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -61,6 +94,12 @@ jobs:
       # pylock.toml generated with: uv export -o pylock.toml
       - name: Install PlatformIO
         run: uv pip install --require-hashes -r pylock.toml
+
+      # Pin the analyzers so the gate only changes when these versions are
+      # deliberately bumped; a newer clang-tidy adds checks and would turn
+      # the gate red on unrelated PRs.
+      - name: Install pinned check tools
+        run: pio pkg install -g -t "platformio/tool-cppcheck@~1.21100.0" -t "platformio/tool-clangtidy@~1.150005.0"
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
