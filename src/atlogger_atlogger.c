@@ -193,7 +193,7 @@ void atlogger_log(const char *tag, const enum atlogger_logging_level level, cons
   va_list args;
   va_start(args, format);
   if (tag != NULL) {
-    fprintf(atlogger_logging_stream, "[%s] ", tag);
+    (void)fprintf(atlogger_logging_stream, "[%s] ", tag);
   }
   vfprintf(atlogger_logging_stream, format, args);
   va_end(args);

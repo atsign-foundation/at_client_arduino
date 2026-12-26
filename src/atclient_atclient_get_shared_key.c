@@ -48,6 +48,7 @@ int atclient_get_shared_key(atclient *atclient, atclient_atkey *atkey, char **va
     goto exit;
   }
 
+  // NOLINTNEXTLINE(bugprone-branch-clone) - branches call different functions; clang-tidy 15 FP
   if (strcmp(sharedby_atsign_with_at, client_atsign_with_at) != 0) {
     if ((ret = atclient_get_shared_key_shared_by_other_with_me(atclient, atkey, value, request_options)) != 0) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "atclient_get_shared_key_shared_by_other_with_me: %d\n", ret);
@@ -219,7 +220,7 @@ atclient_get_shared_key_shared_by_me_with_other(atclient *atclient, atclient_atk
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for llookup_cmd\n");
     goto exit;
   }
-  snprintf(llookup_cmd, llookup_cmd_size, "llookup:all:%s\r\n", atkey_str);
+  (void)snprintf(llookup_cmd, llookup_cmd_size, "llookup:all:%s\r\n", atkey_str);
 
   /*
    * 6. Send llookup:all: llookup_cmd
@@ -440,6 +441,7 @@ atclient_get_shared_key_shared_by_other_with_me(atclient *atclient, atclient_atk
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for llookup_cmd\n");
     goto exit;
   }
+  // NOLINTNEXTLINE(bugprone-branch-clone) - branches differ in format and arguments; clang-tidy 15 FP
   if (namespace_exists) {
     snprintf(llookup_cmd, llookup_cmd_size, "lookup:all:%s.%s%s\r\n", atkey->key, atkey->namespace_str,
              sender_atsign_with_at);

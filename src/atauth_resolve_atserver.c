@@ -52,7 +52,7 @@ int atauth_resolve_atserver(const char *root_spec, const char *atsign, char **at
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Invalid host in root server spec: %s\n", root_spec);
       return 1;
     }
-    snprintf(host, sizeof(host), "%s", hostport);
+    (void)snprintf(host, sizeof(host), "%s", hostport);
   }
 
   if (via_proxy) {

@@ -178,7 +178,8 @@ int atclient_notify(atclient *ctx, const atclient_notify_params *params, char **
   if (ret != 0) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "atclient_connection_send failed with code %d\n", ret);
     goto exit;
-  } else if (ctx->async_read) {
+  }
+  if (ctx->async_read) {
     goto exit;
   }
   // if starts with data:

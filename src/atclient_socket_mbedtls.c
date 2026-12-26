@@ -24,7 +24,7 @@
 #define TAG "atclient_socket_mbedtls"
 
 #ifndef SIZE_T_MAX
-#define SIZE_T_MAX (size_t) - 1
+#define SIZE_T_MAX ((size_t)-1)
 #endif
 // must be less than the maximum for a positive int
 // otherwise read_num_bytes may have undefined behavior
@@ -154,7 +154,7 @@ int atclient_tls_socket_connect(struct atclient_tls_socket *socket, const char *
   const size_t port_str_size = 6;
   char port_str[port_str_size];
   memset(port_str, 0, sizeof(char) * port_str_size);
-  snprintf(port_str, port_str_size, "%" PRIu16, port);
+  (void)snprintf(port_str, port_str_size, "%" PRIu16, port);
 
   int ret;
   // 1. Connect

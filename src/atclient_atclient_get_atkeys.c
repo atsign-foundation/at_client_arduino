@@ -32,11 +32,7 @@ int atclient_get_atkeys(atclient *atclient, atclient_atkey **atkey, size_t *outp
 
   if (request_options != NULL) {
     if (atclient_get_atkeys_request_options_is_show_hidden_initialized(request_options)) {
-      if (request_options->show_hidden) {
-        scan_cmd_size += strlen(":showHidden:true");
-      } else {
-        scan_cmd_size += strlen(":showHidden:false");
-      }
+      scan_cmd_size += strlen(":showHidden:") + strlen(request_options->show_hidden ? "true" : "false");
     }
     if (atclient_get_atkeys_request_options_is_regex_initialized(request_options)) {
       scan_cmd_size += strlen(" ") + strlen(request_options->regex);
@@ -60,11 +56,8 @@ int atclient_get_atkeys(atclient *atclient, atclient_atkey **atkey, size_t *outp
   pos += snprintf(scan_cmd + pos, scan_cmd_size - pos, "scan");
   if (request_options != NULL) {
     if (atclient_get_atkeys_request_options_is_show_hidden_initialized(request_options)) {
-      if (request_options->show_hidden) {
-        pos += snprintf(scan_cmd + pos, scan_cmd_size - pos, ":showHidden:true");
-      } else {
-        pos += snprintf(scan_cmd + pos, scan_cmd_size - pos, ":showHidden:false");
-      }
+      pos += snprintf(scan_cmd + pos, scan_cmd_size - pos, ":showHidden:%s",
+                      request_options->show_hidden ? "true" : "false");
     }
     if (atclient_get_atkeys_request_options_is_regex_initialized(request_options)) {
       pos += snprintf(scan_cmd + pos, scan_cmd_size - pos, " %s", request_options->regex);

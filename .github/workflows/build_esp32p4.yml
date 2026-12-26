@@ -49,12 +49,12 @@ jobs:
       - name: Install pioarduino espressif32 platform
         run: >-
           pio pkg install -g
-          --platform https://github.com/pioarduino/platform-espressif32/releases/download/55.03.39/platform-espressif32.zip
+          --platform https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip
 
       - name: Compile BasicPKAMAuth example for ESP32-P4
         run: >-
           pio ci
           --board=esp32-p4_r3-evboard
-          --project-option="platform=https://github.com/pioarduino/platform-espressif32/releases/download/55.03.39/platform-espressif32.zip"
+          --project-option="platform=https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip"
           --lib=.
           examples/BasicPKAMAuth/BasicPKAMAuth.ino

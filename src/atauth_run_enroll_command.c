@@ -98,7 +98,7 @@ int atauth_enroll_command(const char *atsign, const char *root_domain, const cha
       ret = 1;
       goto free_auth_options;
     }
-    snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
+    (void)snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
     unsigned char from_recv[256];
     size_t from_recv_len = 0;
     ret = atclient_connection_send(&atclient.atserver_connection, (unsigned char *)from_cmd, strlen(from_cmd),
@@ -321,7 +321,7 @@ static int fetch_and_decrypt_key(atclient_connection *conn, const char *key_name
   const size_t cmd_size =
       strlen("keys:get:keyName:..__manage\r\n") + strlen(enrollment_id) + strlen(key_name) + strlen(atsign) + 1;
   char cmd[cmd_size];
-  snprintf(cmd, cmd_size, "keys:get:keyName:%s.%s.__manage%s\r\n", enrollment_id, key_name, atsign);
+  (void)snprintf(cmd, cmd_size, "keys:get:keyName:%s.%s.__manage%s\r\n", enrollment_id, key_name, atsign);
 
   const size_t recv_size = 2400;
   unsigned char recv[recv_size];

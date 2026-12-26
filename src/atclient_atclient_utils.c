@@ -49,7 +49,7 @@ int atclient_utils_populate_atkeys_from_homedir(atclient_atkeys *atkeys, const c
       strlen(homedir) + strlen("/.atsign/keys/") + strlen(atsign) + strlen("_key.atKeys") + 1;
   char atkeys_path[atkeys_path_size];
 
-  snprintf(atkeys_path, atkeys_path_size, "%s/.atsign/keys/%s_key.atKeys", homedir, atsign);
+  (void)snprintf(atkeys_path, atkeys_path_size, "%s/.atsign/keys/%s_key.atKeys", homedir, atsign);
 
   if ((ret = atclient_atkeys_populate_from_path(atkeys, atkeys_path)) != 0) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to populate atkeys from path: %d\n", ret);

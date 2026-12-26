@@ -309,7 +309,7 @@ int atclient_pkam_authenticate(atclient *ctx, const char *atsign, const atclient
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for from_cmd\n");
     goto exit;
   }
-  snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
+  (void)snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
 
   /*
    * 7b. Send `from:` cmd
@@ -538,7 +538,7 @@ int atclient_cram_authenticate(atclient *ctx, const char *atsign, const char *cr
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for from_cmd\n");
     goto exit;
   }
-  snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
+  (void)snprintf(from_cmd, from_cmd_size, "from:%s\r\n", atsign_without_at);
 
   /*
    * 6b. Send `from:` noop_cmd

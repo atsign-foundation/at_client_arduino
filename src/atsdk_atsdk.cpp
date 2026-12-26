@@ -32,9 +32,12 @@ void atlogger_log(const char *tag, const enum atlogger_logging_level level, cons
     Serial.print(tag);
     Serial.print(" | ");
   }
-  int len = vsnprintf(NULL, 0, format, args);
+  va_list args_copy;
+  va_copy(args_copy, args);
+  int len = vsnprintf(NULL, 0, format, args_copy);
+  va_end(args_copy);
   char *buf = new char[len + 1];
-  vsnprintf(buf, len, format, args);
+  (void)vsnprintf(buf, len + 1, format, args);
   Serial.print(buf);
   delete[] buf;
 

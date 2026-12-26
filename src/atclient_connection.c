@@ -182,6 +182,8 @@ int atclient_connection_write(atclient_connection *ctx, const unsigned char *val
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_write(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -228,6 +230,8 @@ int atclient_connection_write(atclient_connection *ctx, const unsigned char *val
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_write(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -281,6 +285,8 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_write(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -331,6 +337,8 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_write(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -362,6 +370,8 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_read(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -421,6 +431,8 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
     params.recv = recv;
     params.recv_size = recv_size;
     params.recv_len = recv_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_read(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -557,6 +569,8 @@ int atclient_connection_read(atclient_connection *ctx, unsigned char **value, si
     params.recv = NULL;
     params.recv_size = 0;
     params.recv_len = NULL;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->pre_read(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;
@@ -615,6 +629,8 @@ int atclient_connection_read(atclient_connection *ctx, unsigned char **value, si
     params.recv = *value;
     params.recv_size = *value_len;
     params.recv_len = value_len;
+    // NOTE: the hook may free ctx->hooks
+    // cppcheck-suppress nullPointerRedundantCheck
     ret = ctx->hooks->post_read(&params);
     if (ctx->hooks != NULL) {
       ctx->hooks->_is_nested_call = false;

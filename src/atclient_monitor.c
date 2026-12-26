@@ -23,7 +23,7 @@
 
 #define TAG "atclient_monitor"
 
-#define max(a, b) (a > b ? a : b)
+#define max(a, b) ((a) > (b) ? (a) : (b))
 
 void atclient_monitor_message_init(atclient_monitor_message *message) {
   memset(message, 0, sizeof(atclient_monitor_message));
@@ -91,6 +91,7 @@ int atclient_monitor_start(atclient *monitor_conn, const char *regex) {
   cmd = malloc(sizeof(char) * cmdsize);
   memset(cmd, 0, sizeof(char) * cmdsize);
 
+  // NOLINTNEXTLINE(bugprone-branch-clone) - branches differ in format and arguments; clang-tidy 15 FP
   if (regexlen > 0) {
     snprintf(cmd, cmdsize, "monitor %.*s\r\n", (int)regexlen, regex);
   } else {
@@ -280,11 +281,9 @@ int populate_monitor_notification_message(atclient_monitor_message *message) {
   atclient_atnotification_init(message->notification);
 
   int ret = atclient_atnotification_from_json_str(message->notification, body);
+  message->type = (ret == 0) ? ATCLIENT_MONITOR_MESSAGE_TYPE_NOTIFICATION : ATCLIENT_MONITOR_ERROR_PARSE_NOTIFICATION;
   if (ret != 0) {
-    message->type = ATCLIENT_MONITOR_ERROR_PARSE_NOTIFICATION;
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to parse the notification body: %s\n", body);
-  } else {
-    message->type = ATCLIENT_MONITOR_MESSAGE_TYPE_NOTIFICATION;
   }
 
   return ret;

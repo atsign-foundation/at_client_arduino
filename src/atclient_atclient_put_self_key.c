@@ -144,7 +144,7 @@ int atclient_put_self_key(atclient *ctx, atclient_atkey *atkey, const char *valu
     goto exit;
   }
   memset(update_cmd, 0, sizeof(char) * update_cmd_size);
-  snprintf(update_cmd, update_cmd_size, "update%s:%s %s\r\n", metadata_protocol_str, atkey_str, value_encrypted_base64);
+  (void)snprintf(update_cmd, update_cmd_size, "update%s:%s %s\r\n", metadata_protocol_str, atkey_str, value_encrypted_base64);
   const size_t update_cmd_len = update_cmd_size - 1;
 
   /*
@@ -175,7 +175,7 @@ int atclient_put_self_key(atclient *ctx, atclient_atkey *atkey, const char *valu
    * 5. Receive commit id
    */
   if (commit_id != NULL) {
-    *commit_id = atoi(response_trimmed);
+    *commit_id = (int)strtol(response_trimmed, NULL, 10);
   }
 
   ret = 0;
