@@ -58,11 +58,12 @@ Alternatively, search for **at_client** in the **Library Manager**
 
 ### PlatformIO
 
-Add to your `platformio.ini`:
+Add to your `platformio.ini`, pinning the exact version so your builds only
+change when you bump it deliberately:
 
 ```ini
 lib_deps =
-  atsign-foundation/at_client
+  atsign/at_client@1.0.3
 ```
 
 Or clone this repo locally and reference it directly:
@@ -194,6 +195,29 @@ freed once the line has been handed to its reader.
 
 - **ESP32 only** — ESP8266 lacks sufficient RAM
 - Requires Arduino framework with ESP-IDF mbedTLS
+- CI compiles against pioarduino espressif32 **55.03.313**
+  (arduino-esp32 3.3.13 / ESP-IDF 5.5.6 / mbedTLS 3.6.7) — the same release
+  the [NoPorts](https://github.com/atsign-foundation/noports) firmware pins
+
+## Development
+
+Host-side tests and static analysis run on the `native` environment and
+need mbedTLS 3.6.7 headers and libraries on the host (CI builds them; see
+`.github/workflows/native_tests.yml`). Locally, point the build at an
+install:
+
+```sh
+export MBEDTLS_CFLAGS=-I/path/to/mbedtls-3.6.7/include
+export MBEDTLS_LDFLAGS=-L/path/to/mbedtls-3.6.7/lib
+
+pio test -e native    # unit tests
+pio check -e native   # cppcheck + clang-tidy; CI fails on any
+                      # medium or high finding
+```
+
+Note: on macOS the clang-tidy half of `pio check` fails to parse the
+sources and reports nothing; the SAST job on a pull request is the
+authoritative clang-tidy result.
 
 ## Source
 
