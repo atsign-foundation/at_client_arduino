@@ -61,7 +61,7 @@ int atclient_get_public_encryption_key(atclient *ctx, const char *atsign, char *
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for command\n");
     goto exit;
   }
-  snprintf(command, commandsize, "plookup:publickey%s\r\n", atsign_with_at);
+  (void)snprintf(command, commandsize, "plookup:publickey%s\r\n", atsign_with_at);
 
   /*
    * 4. Send command to atserver
@@ -171,14 +171,14 @@ int atclient_get_shared_encryption_key_shared_by_me(atclient *ctx, const char *r
   char *recipient_atsign_without_at = recipient_atsign_with_at + 1;
 
   // llookup:shared_key.recipient_atsign@myatsign
-  const short commandsize = strlen("llookup:shared_key.") + strlen(recipient_atsign_without_at) +
+  const size_t commandsize = strlen("llookup:shared_key.") + strlen(recipient_atsign_without_at) +
                             strlen(sender_atsign_with_at) + strlen("\r\n") + 1;
   if ((command = (char *)malloc(sizeof(char) * commandsize)) == NULL) {
     ret = 1;
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for command\n");
     goto exit;
   }
-  snprintf(command, commandsize, "llookup:shared_key.%s%s\r\n", recipient_atsign_without_at, sender_atsign_with_at);
+  (void)snprintf(command, commandsize, "llookup:shared_key.%s%s\r\n", recipient_atsign_without_at, sender_atsign_with_at);
 
   /*
    * 4. Send command to atserver
@@ -290,13 +290,13 @@ int atclient_get_shared_encryption_key_shared_by_other(atclient *ctx, const char
     goto exit;
   }
 
-  short commandsize = strlen("lookup:shared_key") + strlen(recipient_atsign_with_at) + strlen("\r\n") + 1;
+  const size_t commandsize = strlen("lookup:shared_key") + strlen(recipient_atsign_with_at) + strlen("\r\n") + 1;
   if ((command = (char *)malloc(sizeof(char) * commandsize)) == NULL) {
     ret = 1;
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for command\n");
     goto exit;
   }
-  snprintf(command, commandsize, "lookup:shared_key%s\r\n", recipient_atsign_with_at);
+  (void)snprintf(command, commandsize, "lookup:shared_key%s\r\n", recipient_atsign_with_at);
 
   /*
    * 4. Send command to atserver
@@ -544,8 +544,8 @@ int atclient_create_shared_encryption_key_pair_for_me_and_other(
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for update_cmd_for_us\n");
     goto exit;
   }
-  snprintf(update_cmd_for_us, update_cmd_for_us_size, "update:shared_key.%s%s %s\r\n", sharedwith_atsign_without_at,
-           sharedby_atsign_with_at, shared_encryption_key_base64_encrypted_for_us_base64);
+  (void)snprintf(update_cmd_for_us, update_cmd_for_us_size, "update:shared_key.%s%s %s\r\n", sharedwith_atsign_without_at,
+                 sharedby_atsign_with_at, shared_encryption_key_base64_encrypted_for_us_base64);
 
   // 6b. `update:@shared_with:shared_key@shared_by <key>`
   const size_t update_cmd_for_them_size =
@@ -557,8 +557,8 @@ int atclient_create_shared_encryption_key_pair_for_me_and_other(
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for update_cmd_for_them\n");
     goto exit;
   }
-  snprintf(update_cmd_for_them, update_cmd_for_them_size, "update:%s:shared_key%s %s\r\n", sharedwith_atsign_with_at,
-           sharedby_atsign_with_at, shared_encryption_key_base64_encrypted_for_them_base64);
+  (void)snprintf(update_cmd_for_them, update_cmd_for_them_size, "update:%s:shared_key%s %s\r\n", sharedwith_atsign_with_at,
+                 sharedby_atsign_with_at, shared_encryption_key_base64_encrypted_for_them_base64);
 
   /*
    * 7. Send commands to atserver

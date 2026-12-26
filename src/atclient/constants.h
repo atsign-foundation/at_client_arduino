@@ -10,15 +10,15 @@ extern "C" {
 #define ATCLIENT_ATSIGN_INNER_LEN 55                             // 55 utf7 chars
 #define ATCLIENT_ATSIGN_FULL_LEN (1 + ATCLIENT_ATSIGN_INNER_LEN) // '@' + 55 utf7 chars
 
-#define ATCLIENT_CLIENT_READ_TIMEOUT_MS 3 * 1000  // 3 seconds to time out if no data is available
-#define ATCLIENT_MONITOR_READ_TIMEOUT_MS 3 * 1000 // 3 seconds to time out if no data is available
+#define ATCLIENT_CLIENT_READ_TIMEOUT_MS (3 * 1000)  // 3 seconds to time out if no data is available
+#define ATCLIENT_MONITOR_READ_TIMEOUT_MS (3 * 1000) // 3 seconds to time out if no data is available
 
 #define ATCLIENT_CONNECTION_MAX_READ_TRIES                                                                             \
   50 // if 0 bytes are read after 10 consecutive retries, the read is unsuccessful. See connection.c
 
 #define ATCLIENT_MONITOR_BUFFER_LEN 4096 // max chunk size monitor can read at once
 
-#define ATCLIENT_ERR_AT0015_KEY_NOT_FOUND -0x1980
+#define ATCLIENT_ERR_AT0015_KEY_NOT_FOUND (-0x1980)
 
 #define ATCLIENT_DATA_TOKEN "data:"
 

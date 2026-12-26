@@ -12,7 +12,7 @@ int atsdk_linebuf_init(struct atsdk_linebuf *lb) {
     return 0;
   }
   memset(lb, 0, sizeof(*lb));
-  lb->base = (unsigned char *)malloc(ATSDK_LINEBUF_INITIAL_SIZE);
+  lb->base = (unsigned char *)malloc((size_t)ATSDK_LINEBUF_INITIAL_SIZE);
   if (lb->base == NULL) {
     return 1;
   }

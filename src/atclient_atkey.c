@@ -11,7 +11,7 @@
 // TODO remove use of strtok_r so we can conform to C99 instead of POSIX 2001
 #if _POSIX_C_SOURCE < 200112L
 #undef _POSIX_C_SOURCE
-#define _POSIX_C_SOURCE 200112L
+#define _POSIX_C_SOURCE 200112L // NOLINT(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp)
 #endif
 #include <string.h>
 extern char *strtok_r(char *, const char *, char **);
@@ -236,10 +236,8 @@ int atclient_atkey_from_string(atclient_atkey *atkey, const char *atkeystr) {
       atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "token is NULL. %s atkey is probably incomplete\n", atkeystr);
       goto exit;
     }
-  } else if (atclient_string_utils_starts_with(token, "_")) {
-    // it is an internal key
   } else {
-    // it is a self key
+    // it is an internal key (starts with '_') or a self key: nothing more to parse here
   }
 
   // set atkey->name
@@ -338,7 +336,7 @@ int atclient_atkey_to_string(const atclient_atkey *atkey, char **atkeystr) {
 
   // ensure all key types have shared_by set. Except, reserved keys can sometimes not have shared by
   if (atkey_type != ATCLIENT_ATKEY_TYPE_RESERVED_KEY &&
-      (!atclient_atkey_is_shared_by_initialized(atkey) || strlen(atkey->shared_by)) <= 0) {
+      (!atclient_atkey_is_shared_by_initialized(atkey) || strlen(atkey->shared_by) <= 0)) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR,
                  "atkey->shared_by is not initialized or strlen(atkey->shared_by) <= 0. AtKey is incomplete.\n");
     return ret;

@@ -641,29 +641,17 @@ int atclient_atkey_metadata_to_protocol_str(const atclient_atkey_metadata *metad
   }
 
   if (atclient_atkey_metadata_is_ccd_initialized(metadata)) {
-    if (metadata->ccd) {
-      sprintf((*metadata_str) + pos, ":ccd:true");
-    } else {
-      sprintf((*metadata_str) + pos, ":ccd:false");
-    }
+    sprintf((*metadata_str) + pos, ":ccd:%s", metadata->ccd ? "true" : "false");
     pos += atclient_atkey_metadata_ccd_strlen(metadata);
   }
 
   if (atclient_atkey_metadata_is_is_binary_initialized(metadata)) {
-    if (metadata->is_binary) {
-      sprintf((*metadata_str) + pos, ":isBinary:true");
-    } else {
-      sprintf((*metadata_str) + pos, ":isBinary:false");
-    }
+    sprintf((*metadata_str) + pos, ":isBinary:%s", metadata->is_binary ? "true" : "false");
     pos += atclient_atkey_metadata_is_binary_strlen(metadata);
   }
 
   if (atclient_atkey_metadata_is_is_encrypted_initialized(metadata)) {
-    if (metadata->is_encrypted) {
-      sprintf((*metadata_str) + pos, ":isEncrypted:true");
-    } else {
-      sprintf((*metadata_str) + pos, ":isEncrypted:false");
-    }
+    sprintf((*metadata_str) + pos, ":isEncrypted:%s", metadata->is_encrypted ? "true" : "false");
     pos += atclient_atkey_metadata_is_encrypted_strlen(metadata);
   }
 
@@ -2526,29 +2514,17 @@ static int atclient_atkey_metadata_from_cjson_node(atclient_atkey_metadata *meta
 
   cJSON *ccd = cJSON_GetObjectItem(json, "ccd");
   if (ccd != NULL) {
-    if (ccd->type != cJSON_NULL) {
-      set_ccd(metadata, ccd->valueint);
-    } else {
-      set_ccd(metadata, false);
-    }
+    set_ccd(metadata, ccd->type != cJSON_NULL && ccd->valueint);
   }
 
   cJSON *is_binary = cJSON_GetObjectItem(json, "isBinary");
   if (is_binary != NULL) {
-    if (is_binary->type != cJSON_NULL) {
-      set_is_binary(metadata, is_binary->valueint);
-    } else {
-      set_is_binary(metadata, false);
-    }
+    set_is_binary(metadata, is_binary->type != cJSON_NULL && is_binary->valueint);
   }
 
   cJSON *is_encrypted = cJSON_GetObjectItem(json, "isEncrypted");
   if (is_encrypted != NULL) {
-    if (is_encrypted->type != cJSON_NULL) {
-      set_is_encrypted(metadata, is_encrypted->valueint);
-    } else {
-      set_is_encrypted(metadata, false);
-    }
+    set_is_encrypted(metadata, is_encrypted->type != cJSON_NULL && is_encrypted->valueint);
   }
 
   cJSON *data_signature = cJSON_GetObjectItem(json, "dataSignature");

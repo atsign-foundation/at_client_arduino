@@ -42,9 +42,9 @@ int parse_enroll_namespace(const char *input, struct enroll_namespace *output) {
 
   int sep_count = 0;
   int commas = 0;
-  int permitopen_end = strlen(buffer);
+  size_t permitopen_end = strlen(buffer);
 
-  for (int i = 0; i < permitopen_end; i++) {
+  for (size_t i = 0; i < permitopen_end; i++) {
     if (buffer[i] == ':') {
       sep_count++;
       buffer[i] = '\0';
@@ -82,7 +82,7 @@ int parse_enroll_namespace(const char *input, struct enroll_namespace *output) {
     return 1;
   }
 
-  int pos = 0;
+  size_t pos = 0;
 
   for (int i = 0; i < sep_count; i++) {
     // Add the namespace to the namespace list

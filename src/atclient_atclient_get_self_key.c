@@ -73,7 +73,7 @@ int atclient_get_self_key(atclient *atclient, atclient_atkey *atkey, char **valu
   }
   memset(llookup_cmd, 0, sizeof(char) * llookup_cmd_size);
 
-  snprintf(llookup_cmd, llookup_cmd_size, "llookup:all:%.*s\r\n", (int)atkey_strlen, atkey_str);
+  (void)snprintf(llookup_cmd, llookup_cmd_size, "llookup:all:%.*s\r\n", (int)atkey_strlen, atkey_str);
 
   /*
    * 4. Send `llookup:` command

@@ -37,8 +37,8 @@ int atclient_rpc_send_request(atclient   *atc,
   // 1. Build the request key name:
   //    "request.<req_id>.<domain_ns>.<ATCLIENT_RPC_NS_RPCS>"
   char keyname[128];
-  snprintf(keyname, sizeof(keyname), "request.%lu.%s.%s",
-           (unsigned long)req_id, domain_ns, ATCLIENT_RPC_NS_RPCS);
+  (void)snprintf(keyname, sizeof(keyname), "request.%lu.%s.%s",
+                 (unsigned long)req_id, domain_ns, ATCLIENT_RPC_NS_RPCS);
 
   // 2. Create the shared atkey (sharedBy=from_atsign, sharedWith=to_atsign)
   atclient_atkey key;
@@ -113,11 +113,11 @@ bool atclient_rpc_is_response_key(const char *key,
   //
   // Accept either form so we interoperate with the Dart AtRpc library.
   char suffix_ns[192];
-  snprintf(suffix_ns, sizeof(suffix_ns), "%s.%s.%s@",
-           domain_ns, ATCLIENT_RPC_NS_RPCS, base_ns);
+  (void)snprintf(suffix_ns, sizeof(suffix_ns), "%s.%s.%s@",
+                 domain_ns, ATCLIENT_RPC_NS_RPCS, base_ns);
   char suffix_no_ns[128];
-  snprintf(suffix_no_ns, sizeof(suffix_no_ns), "%s.%s@",
-           domain_ns, ATCLIENT_RPC_NS_RPCS);
+  (void)snprintf(suffix_no_ns, sizeof(suffix_no_ns), "%s.%s@",
+                 domain_ns, ATCLIENT_RPC_NS_RPCS);
   if (strstr(key, suffix_ns) == NULL && strstr(key, suffix_no_ns) == NULL) {
     return false;
   }
@@ -173,6 +173,7 @@ int atclient_rpc_parse_response_key(const atclient_atnotification *notification,
   memcpy(resp_type_str, body, rt_len);
   resp_type_str[rt_len] = '\0';
 
+  // NOLINTNEXTLINE(bugprone-branch-clone) - branches assign different enum values; clang-tidy 15 FP
   if      (strcmp(resp_type_str, "ack")     == 0) resp->resp_type = ATCLIENT_RPC_RESP_ACK;
   else if (strcmp(resp_type_str, "nack")    == 0) resp->resp_type = ATCLIENT_RPC_RESP_NACK;
   else if (strcmp(resp_type_str, "success") == 0) resp->resp_type = ATCLIENT_RPC_RESP_SUCCESS;
@@ -224,11 +225,11 @@ bool atclient_rpc_is_request_key(const char *key,
   // Must contain the RPC namespace pattern — accept both with and without
   // base_ns suffix (namespaceAware=true vs namespaceAware=false).
   char suffix_ns[192];
-  snprintf(suffix_ns, sizeof(suffix_ns), "%s.%s.%s@",
-           domain_ns, ATCLIENT_RPC_NS_RPCS, base_ns);
+  (void)snprintf(suffix_ns, sizeof(suffix_ns), "%s.%s.%s@",
+                 domain_ns, ATCLIENT_RPC_NS_RPCS, base_ns);
   char suffix_no_ns[128];
-  snprintf(suffix_no_ns, sizeof(suffix_no_ns), "%s.%s@",
-           domain_ns, ATCLIENT_RPC_NS_RPCS);
+  (void)snprintf(suffix_no_ns, sizeof(suffix_no_ns), "%s.%s@",
+                 domain_ns, ATCLIENT_RPC_NS_RPCS);
   if (strstr(key, suffix_ns) == NULL && strstr(key, suffix_no_ns) == NULL) {
     return false;
   }
@@ -359,8 +360,8 @@ int atclient_rpc_send_response(atclient              *atc,
 
   // Build key: "<resp_type_str>.<req_id>.<domain_ns>.<ATCLIENT_RPC_NS_RPCS>"
   char keyname[128];
-  snprintf(keyname, sizeof(keyname), "%s.%lu.%s.%s",
-           resp_type_str, (unsigned long)req_id, domain_ns, ATCLIENT_RPC_NS_RPCS);
+  (void)snprintf(keyname, sizeof(keyname), "%s.%lu.%s.%s",
+                 resp_type_str, (unsigned long)req_id, domain_ns, ATCLIENT_RPC_NS_RPCS);
 
   atclient_atkey key;
   atclient_atkey_init(&key);

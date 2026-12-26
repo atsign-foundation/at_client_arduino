@@ -15,6 +15,9 @@ struct atdirectory_connection atdirectory_connection_create(const char *host, co
 
   struct atdirectory_connection conn = {{}, host_clone, port};
   atclient_tls_socket_init(&conn.socket);
+  // ownership of host_clone transferred to conn.host above; it is released
+  // by atdirectory_connection_free, so nothing leaks here
+  // cppcheck-suppress memleak
   return conn;
 }
 
@@ -127,7 +130,7 @@ int atdirectory_parse_host_port_from_buf(const char *buf, size_t len, char **hos
   }
 
   *host = malloc(sizeof(char) * pos);
-  if (host == NULL) {
+  if (*host == NULL) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to allocate memory for host string \n");
     free(port_buf);
     return 1;
