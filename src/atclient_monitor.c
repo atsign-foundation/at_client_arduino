@@ -132,6 +132,11 @@ int atclient_monitor_read(atclient *monitor_conn, atclient *atclient, atclient_m
     message->error_read.error_code = ret;
     free(buffer);
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_DEBUG, "Error: monitor exited with code %d\n", ret);
+    if (ret != ATCLIENT_ERR_LINE_TOO_LONG && ret != ATCLIENT_ERR_LINE_NO_MEMORY) {
+      // NOTE: after a failed read, other than a line dropped as too long or kept for want of memory (Arduino
+      // socket only: the next read returns it), the connection is read no further
+      atclient_connection_disconnect(&monitor_conn->atserver_connection);
+    }
     return ret;
   }
 
