@@ -19,6 +19,15 @@ extern "C" {
 #define ATCLIENT_MONITOR_BUFFER_LEN 4096 // max chunk size monitor can read at once
 
 #define ATCLIENT_ERR_AT0015_KEY_NOT_FOUND (-0x1980)
+// A line too long to hold, or one there was no memory to hold, was dropped. The connection is at the start of the
+// next line and can still be used.
+#define ATCLIENT_ERR_LINE_TOO_LONG (-0x1981)
+// A line was abandoned before its end. The connection is part-way through that line and must be closed.
+#define ATCLIENT_ERR_LINE_UNENDING (-0x1982)
+// Not in at_c, and returned only by the Arduino socket: a whole line has arrived, and there was no memory to hand it
+// out. The line is kept, and the next read returns it, so the connection can still be used by a reader that wants
+// that line.
+#define ATCLIENT_ERR_LINE_NO_MEMORY (-0x1990)
 
 #define ATCLIENT_DATA_TOKEN "data:"
 

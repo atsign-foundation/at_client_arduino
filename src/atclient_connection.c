@@ -251,6 +251,21 @@ int atclient_connection_write(atclient_connection *ctx, const unsigned char *val
 exit: { return ret; }
 }
 
+// After a read of a reply has failed with |ret|. The connection can go on being used only if it is at the start of
+// the next line: the reply was dropped as too long, or (Arduino socket only) it is whole in the socket, which had no
+// memory to hand it out, and is dropped here by a read that asks for no value. Otherwise the connection is part-way
+// through a reply, which the next command would read as its own, and is closed.
+static void disconnect_unless_reply_dropped(atclient_connection *ctx, int ret) {
+  if (ret == ATCLIENT_ERR_LINE_TOO_LONG) {
+    return;
+  }
+  if (ret == ATCLIENT_ERR_LINE_NO_MEMORY &&
+      atclient_tls_socket_read(&ctx->_socket, NULL, NULL, atclient_socket_read_until_char('\n')) == 0) {
+    return;
+  }
+  atclient_connection_disconnect(ctx);
+}
+
 int atclient_connection_send(atclient_connection *ctx, const unsigned char *src, const size_t src_len,
                              unsigned char *recv, const size_t recv_size, size_t *recv_len) {
   int ret = 1;
@@ -404,6 +419,8 @@ int atclient_connection_send(atclient_connection *ctx, const unsigned char *src,
   ret = atclient_tls_socket_read(&ctx->_socket, &read_buf, &read_n, atclient_socket_read_until_char('\n'));
   if (ret != 0) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to read from the connection\n");
+    // NOTE: after a failed read, other than one whose reply was dropped whole, the connection takes no further command
+    disconnect_unless_reply_dropped(ctx, ret);
     goto exit;
   }
 
@@ -600,6 +617,8 @@ int atclient_connection_read(atclient_connection *ctx, unsigned char **value, si
   ret = atclient_tls_socket_read(&ctx->_socket, &read_buf, &read_n, atclient_socket_read_until_char('\n'));
   if (ret != 0) {
     atlogger_log(TAG, ATLOGGER_LOGGING_LEVEL_ERROR, "Failed to read from the connection\n");
+    // NOTE: after a failed read, other than one whose reply was dropped whole, the connection is read no further
+    disconnect_unless_reply_dropped(ctx, ret);
     goto exit;
   }
   size_t read_i = 0; // will store where the start of `<type>:` is (if happy path)

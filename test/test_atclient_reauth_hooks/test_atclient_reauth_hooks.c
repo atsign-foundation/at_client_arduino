@@ -3,13 +3,8 @@
  *
  * What becomes of an atclient's connection and its hooks when it is
  * authenticated again, in particular when that authentication fails part-way.
- * Port of at_c's test_reauth_hooks.c (which covers at_c 8f84c207 and
- * 6507d49bb, ported here by #33 and #38).
- *
- * Two of the upstream scenarios are left out, because they test at_c #749
- * (disconnect after a failed read, ATCLIENT_ERR_LINE_TOO_LONG), which is not
- * ported yet: the slow command reply, and the reply longer than the client
- * holds.
+ * Port of at_c's test_reauth_hooks.c (which covers at_c 8f84c207, 6507d49bb
+ * and at_c#749, ported here by #33, #38 and #40).
  *
  * The atclient runs for real. Only the TLS socket is replaced, by the
  * scripted atServer below: this file defines every atclient_tls_socket_*
@@ -69,8 +64,10 @@ static struct {
   char late[256]; // a reply still on its way: lands once a read has timed out
   bool authenticated;
   bool slow_pkam; // the atServer takes longer than the read timeout to answer the next pkam:
+  bool slow_scan; // likewise for the next scan
   bool open;
   bool unreachable; // the network, or the atServer, is down: nothing connects
+  bool too_long;    // the next reply is longer than the client holds: it is read to its end and dropped
   int connects;
 } srv;
 
@@ -139,7 +136,11 @@ int atclient_tls_socket_write(struct atclient_tls_socket *socket, const unsigned
   } else if (is_verb(value, value_len, "noop:")) {
     srv_reply("data:ok", false);
   } else if (is_verb(value, value_len, "scan")) {
-    srv_reply("data:[\"public:signing_publickey@alice\"]", false);
+    srv_reply("data:[\"public:signing_publickey@alice\"]", srv.slow_scan);
+    srv.slow_scan = false;
+  } else if (is_verb(value, value_len, "lookup:")) {
+    srv_reply("data:a reply longer than the client holds", false);
+    srv.too_long = true;
   } else if (is_verb(value, value_len, "llookup:")) {
     // longer than the 64 bytes the caller below has room for
     srv_reply("data:0123456789012345678901234567890123456789012345678901234567890123456789", false);
@@ -156,6 +157,13 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket, unsigned char *
     return 1;
   }
   char *end = memchr(srv.rx, options.until_char, srv.rx_len);
+  if (end != NULL && srv.too_long) {
+    srv.too_long = false;
+    size_t dropped = (size_t)(end - srv.rx) + 1;
+    memmove(srv.rx, srv.rx + dropped, srv.rx_len - dropped);
+    srv.rx_len -= dropped;
+    return ATCLIENT_ERR_LINE_TOO_LONG;
+  }
   if (end == NULL) {
     // Nothing arrived within the read timeout. A reply that was on its way
     // lands after the client has given up on it.
@@ -272,6 +280,32 @@ void test_a_reconnecting_hook_recovers_the_connection(void) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(connects_before + 1, srv.connects, "one new connection was made");
 }
 
+#define SCAN_REPLY "data:[\"public:signing_publickey@alice\"]"
+
+// at_c#749: a connection whose read failed takes no further command, or the
+// next command would read the reply this one gave up on
+void test_a_slow_command_reply_closes_the_connection(void) {
+  srv.slow_scan = true;
+  int connects_before = srv.connects;
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(0, send_command("scan\r\n"), "a reply that misses the read timeout fails the send");
+  TEST_ASSERT_FALSE_MESSAGE(srv.open, "and the connection it was sent on is closed");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, send_command("scan\r\n"), "her next command is sent on a new connection");
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(SCAN_REPLY, reply, "and reads its own reply");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(connects_before + 1, srv.connects, "one new connection was made");
+}
+
+// The exception: a reply dropped as too long was read to its end, so the
+// connection is at the start of the next line and stays up
+void test_a_reply_longer_than_the_client_holds_keeps_the_connection(void) {
+  int connects_before = srv.connects;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(ATCLIENT_ERR_LINE_TOO_LONG, send_command("lookup:huge@alice\r\n"),
+                                "the send fails as too long");
+  TEST_ASSERT_TRUE_MESSAGE(srv.open, "and the connection it was sent on stays open");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, send_command("scan\r\n"), "her next command works");
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(SCAN_REPLY, reply, "and reads its own reply on that connection");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(connects_before, srv.connects, "no new connection was made");
+}
+
 void test_a_failed_reconnect_gets_another_go(void) {
   atclient_connection_disconnect(&client.atserver_connection);
   srv.slow_pkam = true;
@@ -317,6 +351,8 @@ int main() {
   RUN_TEST(test_a_reply_too_long_for_the_caller_fails_the_send);
   RUN_TEST(test_failed_authentication_closes_its_connection);
   RUN_TEST(test_a_reconnecting_hook_recovers_the_connection);
+  RUN_TEST(test_a_slow_command_reply_closes_the_connection);
+  RUN_TEST(test_a_reply_longer_than_the_client_holds_keeps_the_connection);
   RUN_TEST(test_a_failed_reconnect_gets_another_go);
   RUN_TEST(test_an_unreachable_atserver_keeps_the_client_started);
   RUN_TEST(test_free_releases_the_connection_and_the_hooks);
