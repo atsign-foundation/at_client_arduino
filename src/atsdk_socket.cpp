@@ -10,6 +10,7 @@
 #include "atsdk_socket.h"
 #include "atclient/socket.h"
 #include "atclient/cacerts.h"
+#include "atclient/constants.h"
 #include "atlogger/atlogger.h"
 
 // PEM fallback bundle — used when the ESP-IDF cert bundle is not available.
@@ -280,7 +281,7 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
                      "Dropped a line of %u bytes: the limit is %u (ATSDK_LINEBUF_MAX_SIZE)\n",
                      (unsigned)line_len, (unsigned)ATSDK_LINEBUF_MAX_SIZE);
       }
-      return 1;
+      return ATCLIENT_ERR_LINE_TOO_LONG;
     }
 
     if (lb->dropping && lb->dropped > ATSDK_DROP_GIVE_UP_BYTES) {
@@ -292,7 +293,7 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
       client->stop();
       socket->connected = 0;
       atsdk_linebuf_clear(lb);
-      return 1;
+      return ATCLIENT_ERR_LINE_UNENDING;
     }
 
     int avail = client->available();
@@ -336,7 +337,10 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket,
     // even under heap fragmentation. The caller frees it.
     *value = (unsigned char *)malloc(line_len + 1);
     if (*value == NULL) {
-      return 1; // the line stays in the buffer for the next read
+      // The line stays in the buffer for the next read: a monitor reads it
+      // once there is memory again, and a caller that is owed a reply drops
+      // it with a read that asks for no value.
+      return ATCLIENT_ERR_LINE_NO_MEMORY;
     }
     memcpy(*value, lb->buf, line_len);
     (*value)[line_len] = '\0';
