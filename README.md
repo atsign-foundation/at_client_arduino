@@ -63,7 +63,7 @@ change when you bump it deliberately:
 
 ```ini
 lib_deps =
-  atsign/at_client@1.0.3
+  atsign/at_client@1.0.4
 ```
 
 Or clone this repo locally and reference it directly:
