@@ -4,5 +4,6 @@
  */
 #include "../../src/atlogger_atlogger.c"
 #include "../../src/atclient_socket.c"
+#include "../../src/atclient_socket_read_line.c"
 #include "../../src/atclient_socket_mbedtls.c"
 #include "../../src/atclient_atdirectory.c"

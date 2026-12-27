@@ -1,5 +1,6 @@
 #ifndef ATCLIENT_CONSTANTS_H
 #define ATCLIENT_CONSTANTS_H
+#include "../atchops/platform.h" // IWYU pragma: keep
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,6 +18,23 @@ extern "C" {
   50 // if 0 bytes are read after 10 consecutive retries, the read is unsuccessful. See connection.c
 
 #define ATCLIENT_MONITOR_BUFFER_LEN 4096 // max chunk size monitor can read at once
+
+// The mbedTLS socket's limits, which a host build uses. A device has neither: its socket's limit is
+// ATSDK_LINEBUF_MAX_SIZE (atsdk_linebuf.h), far smaller.
+#if !defined(ATCLIENT_SOCKET_PROVIDER_EXTERNAL)
+// The longest line the mbedTLS socket will hold from an atServer, counting its line ending. An atServer accepts
+// nothing longer than this (10240000 bytes), so a longer line is not one an atServer should send. A longer line is
+// dropped, not returned.
+#ifndef ATCLIENT_SOCKET_READ_MAX_LEN
+#define ATCLIENT_SOCKET_READ_MAX_LEN 10240000
+#endif
+
+// A line with no end is read, and dropped, up to this many times ATCLIENT_SOCKET_READ_MAX_LEN before the client gives
+// up on it.
+#ifndef ATCLIENT_SOCKET_READ_GIVE_UP_FACTOR
+#define ATCLIENT_SOCKET_READ_GIVE_UP_FACTOR 4
+#endif
+#endif // !ATCLIENT_SOCKET_PROVIDER_EXTERNAL
 
 #define ATCLIENT_ERR_AT0015_KEY_NOT_FOUND (-0x1980)
 // A line too long to hold, or one there was no memory to hold, was dropped. The connection is at the start of the
