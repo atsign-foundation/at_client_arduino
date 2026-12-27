@@ -10,7 +10,8 @@
  *
  * Also covers atclient_connection_read (#36), which parsed the caller's
  * uninitialized output buffer instead of the line it had just read, and
- * null-terminated through the wrong pointer.
+ * null-terminated through the wrong pointer; and what it does with its
+ * connection when the read fails (upstream at_c#749, ported here for #40).
  *
  * The connection runs for real against the scripted socket below: the stubs
  * define every atclient_tls_socket_* function the linked sources reference,
@@ -25,6 +26,7 @@
 #include "atclient/atkeys.h"
 #include "atclient/connection.h"
 #include "atclient/connection_hooks.h"
+#include "atclient/constants.h"
 #include "atclient/socket.h"
 
 void setUp() {}
@@ -46,6 +48,8 @@ static struct {
   char rx[128];
   size_t rx_len;
   bool open;
+  bool no_memory; // the next read that asks for a line has no memory to hand it out: the line is kept
+  bool too_long; // the next reply is longer than the client holds: it is read to its end and dropped
 } srv;
 
 void atclient_tls_socket_init(struct atclient_tls_socket *socket) { (void)socket; }
@@ -99,9 +103,19 @@ int atclient_tls_socket_read(struct atclient_tls_socket *socket, unsigned char *
   }
   char *end = memchr(srv.rx, options.until_char, srv.rx_len);
   if (end == NULL) {
-    return 1;
+    return ATCLIENT_SSL_TIMEOUT_EXITCODE;
   }
   size_t n = (size_t)(end - srv.rx) + 1;
+  if (srv.no_memory && value != NULL) {
+    srv.no_memory = false;
+    return ATCLIENT_ERR_LINE_NO_MEMORY;
+  }
+  if (srv.too_long) {
+    srv.too_long = false;
+    memmove(srv.rx, srv.rx + n, srv.rx_len - n);
+    srv.rx_len -= n;
+    return ATCLIENT_ERR_LINE_TOO_LONG;
+  }
   if (value != NULL) {
     *value = malloc(n);
     if (*value == NULL) {
@@ -240,6 +254,45 @@ void test_connection_read_takes_a_null_value_len(void) {
   close_connection();
 }
 
+/* A reply dropped as too long was read to its end: the read fails, the
+ * connection stays open, and the next reply is read whole (at_c#749) */
+void test_connection_read_keeps_the_connection_after_a_reply_dropped_as_too_long(void) {
+  fresh_connection();
+  TEST_ASSERT_EQUAL_INT(0, write_line()); /* the reply that will be dropped */
+  TEST_ASSERT_EQUAL_INT(0, write_line()); /* and the one after it */
+  srv.too_long = true;
+  unsigned char *value = NULL;
+  TEST_ASSERT_EQUAL_INT(ATCLIENT_ERR_LINE_TOO_LONG, atclient_connection_read(&conn, &value, NULL));
+  TEST_ASSERT_TRUE(srv.open);
+  TEST_ASSERT_EQUAL_INT(0, atclient_connection_read(&conn, &value, NULL));
+  TEST_ASSERT_EQUAL_STRING("data:ok", (const char *)value);
+  free(value);
+  close_connection();
+}
+
+/* A reply the socket had no memory to hand out is whole in the socket: the
+ * read fails and drops it, so the next read does not take it for its own */
+void test_connection_read_drops_a_reply_there_was_no_memory_for(void) {
+  fresh_connection();
+  TEST_ASSERT_EQUAL_INT(0, write_line()); /* the reply there is no memory for */
+  srv.no_memory = true;
+  unsigned char *value = NULL;
+  TEST_ASSERT_EQUAL_INT(ATCLIENT_ERR_LINE_NO_MEMORY, atclient_connection_read(&conn, &value, NULL));
+  TEST_ASSERT_TRUE(srv.open);
+  TEST_ASSERT_EQUAL_size_t_MESSAGE(1, srv.rx_len, "that reply is gone: only the prompt after it is left");
+  close_connection();
+}
+
+/* Any other failed read, a timeout included, closes the connection: it is
+ * part-way through a reply, which the next read would take for its own */
+void test_connection_read_closes_the_connection_after_a_failed_read(void) {
+  fresh_connection(); /* nothing but the prompt has arrived */
+  unsigned char *value = NULL;
+  TEST_ASSERT_NOT_EQUAL(0, atclient_connection_read(&conn, &value, NULL));
+  TEST_ASSERT_FALSE(srv.open);
+  close_connection();
+}
+
 /* ── main ────────────────────────────────────────────────────────────────── */
 int main() {
   UNITY_BEGIN();
@@ -248,5 +301,8 @@ int main() {
   RUN_TEST(test_send_survives_hook_that_disables_hooks);
   RUN_TEST(test_connection_read_returns_the_line);
   RUN_TEST(test_connection_read_takes_a_null_value_len);
+  RUN_TEST(test_connection_read_keeps_the_connection_after_a_reply_dropped_as_too_long);
+  RUN_TEST(test_connection_read_drops_a_reply_there_was_no_memory_for);
+  RUN_TEST(test_connection_read_closes_the_connection_after_a_failed_read);
   return UNITY_END();
 }
